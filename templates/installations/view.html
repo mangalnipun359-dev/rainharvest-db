@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Installation - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-gear-wide-connected text-water-teal"></i> Installation #{{ installation.installation_id }}</h1>
+        <div>
+            <a href="{{ url_for('installations.edit', id=installation.installation_id) }}" class="btn btn-outline-secondary me-2"><i class="bi bi-pencil me-1"></i> Edit</a>
+            <a href="{{ url_for('installations.list_installations') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0">Building</h5></div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>{{ building.name }}</strong></p>
+                    <small class="text-muted">{{ building.city }}, {{ building.building_type|title }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0">Catchment</h5></div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>{{ catchment.surface_type|title }}</strong></p>
+                    <small class="text-muted">{{ "{:,.1f}".format(catchment.area_sqm) }} m² | Coeff: {{ catchment.runoff_coefficient }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0">Tank</h5></div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>{{ tank.tank_type|title }}</strong></p>
+                    <small class="text-muted">{{ "{:,}".format(tank.capacity_litres) }} L | {{ tank.material|title }}</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0">Status</h5></div>
+                <div class="card-body">
+                    <span class="badge badge-status bg-{{ 'success' if installation.status == 'active' else 'warning' if installation.status == 'under_maintenance' else 'secondary' }} fs-6">
+                        {{ installation.status|replace('_', ' ')|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-md-6">
+            <div class="card metric-card">
+                <div class="card-header"><h5 class="mb-0">Details</h5></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Install Date</dt>
+                        <dd class="col-sm-8">{{ installation.install_date }}</dd>
+                        <dt class="col-sm-4">Cost</dt>
+                        <dd class="col-sm-8">{{ "{:,.2f}".format(installation.cost or 0) }}</dd>
+                        <dt class="col-sm-4">Filter Type</dt>
+                        <dd class="col-sm-8">{{ installation.filter_type|replace('_', ' ')|title }}</dd>
+                        <dt class="col-sm-4">Created</dt>
+                        <dd class="col-sm-8">{{ installation.created_at.strftime('%Y-%m-%d %H:%M') if installation.created_at else '-' }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card metric-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('estimator.index') }}?installation_id={{ installation.installation_id }}" class="btn btn-outline-primary"><i class="bi bi-calculator me-2"></i>Run Estimator</a>
+                        <a href="{{ url_for('water_collection.view_by_installation', installation_id=installation.installation_id) }}" class="btn btn-outline-info"><i class="bi bi-droplet-half me-2"></i>View Water Collection</a>
+                        <a href="{{ url_for('maintenance.by_installation', installation_id=installation.installation_id) }}" class="btn btn-outline-success"><i class="bi bi-tools me-2"></i>View Maintenance</a>
+                        <a href="{{ url_for('maintenance.create', installation_id=installation.installation_id) }}" class="btn btn-outline-secondary"><i class="bi bi-plus-circle me-2"></i>Add Maintenance</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit Rainfall{% else %}Add Rainfall{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-cloud-rain text-water-teal"></i> {% if record %}Edit Rainfall{% else %}Add Rainfall{% endif %}</h1>
+        <a href="{{ url_for('rainfall.list_rainfall') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body">
+            <form method="POST" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">City <span class="text-danger">*</span></label>
+                    <select name="city" class="form-select" required>
+                        <option value="">Select City</option>
+                        {% for c in cities %}
+                        <option value="{{ c.city }}" {% if record and record.city == c.city %}selected{% endif %}>{{ c.city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Date <span class="text-danger">*</span></label>
+                    <input type="date" name="record_date" class="form-control" required value="{{ record.record_date if record else '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Rainfall (mm) <span class="text-danger">*</span></label>
+                    <input type="number" name="rainfall_mm" step="0.1" min="0" class="form-control" required value="{{ record.rainfall_mm if record else '' }}">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-water"><i class="bi bi-save me-1"></i> {% if record %}Update{% else %}Create{% endif %}</button>
+                    <a href="{{ url_for('rainfall.list_rainfall') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

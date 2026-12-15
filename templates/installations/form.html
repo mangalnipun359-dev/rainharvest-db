@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}{% if installation %}Edit Installation{% else %}Add Installation{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-gear-wide-connected text-water-teal"></i> {% if installation %}Edit Installation{% else %}Add Installation{% endif %}</h1>
+        <a href="{{ url_for('installations.list_installations') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body">
+            <form method="POST" class="row g-3" id="installForm">
+                <div class="col-md-3">
+                    <label class="form-label">Building <span class="text-danger">*</span></label>
+                    <select name="building_id" class="form-select" required id="buildingSelect" onchange="loadCatchmentsAndTanks(this.value)">
+                        <option value="">Select Building</option>
+                        {% for b in buildings %}
+                        <option value="{{ b.building_id }}" {% if installation and installation.building_id == b.building_id %}selected{% elif selected_building_id == b.building_id %}selected{% endif %}>{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Catchment Area <span class="text-danger">*</span></label>
+                    <select name="catchment_id" class="form-select" required id="catchmentSelect">
+                        <option value="">Select Building First</option>
+                        {% if catchments %}
+                        {% for c in catchments %}
+                        <option value="{{ c.catchment_id }}" {% if installation and installation.catchment_id == c.catchment_id %}selected{% endif %}>{{ c.surface_type|title }} ({{ c.area_sqm }} m², coeff: {{ c.runoff_coefficient }})</option>
+                        {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Tank <span class="text-danger">*</span></label>
+                    <select name="tank_id" class="form-select" required id="tankSelect">
+                        <option value="">Select Building First</option>
+                        {% if tanks %}
+                        {% for t in tanks %}
+                        <option value="{{ t.tank_id }}" {% if installation and installation.tank_id == t.tank_id %}selected{% endif %}>{{ t.tank_type|title }} ({{ "{:,}".format(t.capacity_litres) }} L, {{ t.material }})</option>
+                        {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Install Date <span class="text-danger">*</span></label>
+                    <input type="date" name="install_date" class="form-control" required value="{{ installation.install_date if installation else '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Cost</label>
+                    <input type="number" name="cost" step="0.01" min="0" class="form-control" value="{{ installation.cost if installation else '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Filter Type</label>
+                    <select name="filter_type" class="form-select">
+                        {% for f in filter_types %}
+                        <option value="{{ f }}" {% if installation and installation.filter_type == f %}selected{% endif %}>{{ f|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if installation and installation.status == s %}selected{% endif %}>{{ s|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-water"><i class="bi bi-save me-1"></i> {% if installation %}Update{% else %}Create{% endif %}</button>
+                    <a href="{{ url_for('installations.list_installations') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block scripts %}
+<script>
+function loadCatchmentsAndTanks(buildingId) {
+    if (!buildingId) {
+        document.getElementById('catchmentSelect').innerHTML = '<option value="">Select Building First</option>';
+        document.getElementById('tankSelect').innerHTML = '<option value="">Select Building First</option>';
+        return;
+    }
+    
+    fetch(`/installations/api/catchments/${buildingId}`)
+        .then(r => r.json())
+        .then(data => {
+            const select = document.getElementById('catchmentSelect');
+            select.innerHTML = '<option value="">Select Catchment</option>';
+            data.catchments.forEach(c => {
+                select.innerHTML += `<option value="${c.catchment_id}">${c.surface_type} (${c.area_sqm} m², coeff: ${c.runoff_coefficient})</option>`;
+            });
+        });
+    
+    fetch(`/installations/api/tanks/${buildingId}`)
+        .then(r => r.json())
+        .then(data => {
+            const select = document.getElementById('tankSelect');
+            select.innerHTML = '<option value="">Select Tank</option>';
+            data.tanks.forEach(t => {
+                select.innerHTML += `<option value="${t.tank_id}">${t.tank_type} (${t.capacity_litres.toLocaleString()} L, ${t.material})</option>`;
+            });
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const buildingId = document.getElementById('buildingSelect').value;
+    if (buildingId) {
+        loadCatchmentsAndTanks(buildingId);
+    }
+});
+</script>
+{% endblock %}

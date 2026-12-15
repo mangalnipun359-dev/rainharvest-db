@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Installations - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-gear-wide-connected text-water-teal"></i> Installations</h1>
+        <a href="{{ url_for('installations.create') }}" class="btn btn-water"><i class="bi bi-plus-lg me-1"></i> Add Installation</a>
+    </div>
+    
+    <div class="card metric-card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="Search building, city, filter..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="building_id" class="form-select">
+                        <option value="">All Buildings</option>
+                        {% for b in buildings %}
+                        <option value="{{ b.building_id }}" {% if filters.building_id == b.building_id|string %}selected{% endif %}>{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="filter_type" class="form-select">
+                        <option value="">All Filters</option>
+                        {% for f in filter_types %}
+                        <option value="{{ f }}" {% if filters.filter_type == f %}selected{% endif %}>{{ f|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <select name="sort" class="form-select">
+                        <option value="install_date" {% if sort_by == 'install_date' %}selected{% endif %}>Date</option>
+                        <option value="cost" {% if sort_by == 'cost' %}selected{% endif %}>Cost</option>
+                        <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-water w-100"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body p-0">
+            {% if installations %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Building</th>
+                            <th>City</th>
+                            <th>Catchment</th>
+                            <th>Tank</th>
+                            <th>Date</th>
+                            <th>Cost</th>
+                            <th>Filter</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in installations %}
+                        <tr>
+                            <td>{{ i.building_name }}</td>
+                            <td>{{ i.city }}</td>
+                            <td>{{ i.surface_type|title }} ({{ i.area_sqm }} m²)</td>
+                            <td>{{ i.tank_type|title }} ({{ "{:,}".format(i.capacity_litres) }} L)</td>
+                            <td>{{ i.install_date }}</td>
+                            <td>{{ "{:,.0f}".format(i.cost or 0) }}</td>
+                            <td>{{ i.filter_type|replace('_', ' ')|title }}</td>
+                            <td><span class="badge badge-status bg-{{ 'success' if i.status == 'active' else 'warning' if i.status == 'under_maintenance' else 'secondary' }}">{{ i.status|replace('_', ' ')|title }}</span></td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('installations.view', id=i.installation_id) }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a>
+                                    <a href="{{ url_for('installations.edit', id=i.installation_id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                                    <form action="{{ url_for('installations.delete', id=i.installation_id) }}" method="POST" class="d-inline" data-confirm="Delete this installation?">
+                                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-muted">Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }}</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('installations.list_installations', page=pagination.page-1, search=search, sort=sort_by, order=sort_order, **filters) }}">Previous</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        {% for p in range(max(1, pagination.page-2), min(pagination.total_pages, pagination.page+2)+1) %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link" href="{{ url_for('installations.list_installations', page=p, search=search, sort=sort_by, order=sort_order, **filters) }}">{{ p }}</a></li>
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('installations.list_installations', page=pagination.page+1, search=search, sort=sort_by, order=sort_order, **filters) }}">Next</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% else %}
+            <div class="text-center py-5"><i class="bi bi-gear-wide-connected fs-1 text-muted"></i><h5 class="mt-3 text-muted">No installations found</h5><a href="{{ url_for('installations.create') }}" class="btn btn-water mt-2">Add First Installation</a></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

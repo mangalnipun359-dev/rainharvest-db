@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
+    <style>
+        :root {
+            --water-blue: #0d6efd;
+            --water-teal: #14aabf;
+            --water-dark: #0a3d62;
+            --water-light: #e3f2fd;
+            --water-gradient: linear-gradient(135deg, #0d6efd 0%, #14aabf 100%);
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: #f8f9fa;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 260px;
+            background: var(--water-gradient);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.85);
+            padding: 0.875rem 1.5rem;
+            border-radius: 0;
+            transition: all 0.2s;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: #fff;
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .sidebar .nav-link i {
+            width: 1.25rem;
+            text-align: center;
+        }
+        
+        .main-content {
+            margin-left: 260px;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease;
+        }
+        
+        .top-navbar {
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        
+        .metric-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            border: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+        }
+        
+        .metric-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .btn-water {
+            background: var(--water-gradient);
+            border: none;
+            color: #fff;
+        }
+        
+        .btn-water:hover {
+            opacity: 0.9;
+            color: #fff;
+        }
+        
+        .btn-outline-water {
+            border-color: var(--water-teal);
+            color: var(--water-teal);
+        }
+        
+        .btn-outline-water:hover {
+            background: var(--water-teal);
+            color: #fff;
+        }
+        
+        .table th {
+            background: var(--water-light);
+            font-weight: 600;
+            color: var(--water-dark);
+        }
+        
+        .table-hover tbody tr:hover {
+            background: var(--water-light);
+        }
+        
+        .badge-status {
+            font-size: 0.75rem;
+            padding: 0.35em 0.65em;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        @media (max-width: 991.98px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                z-index: 998;
+            }
+            
+            .sidebar-overlay.show {
+                display: block;
+            }
+        }
+        
+        .db-down-banner {
+            background: #dc3545;
+            color: #fff;
+            padding: 0.75rem;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .pagination .page-link {
+            color: var(--water-teal);
+        }
+        
+        .pagination .page-item.active .page-link {
+            background: var(--water-gradient);
+            border-color: var(--water-teal);
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .card-header {
+            background: #fff;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .alert {
+            border-radius: 8px;
+        }
+        
+        .dropdown-menu {
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    {% if not health.connected %}
+    <div class="db-down-banner">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        Database Connection Failed: {{ health.error }} - Some features may not work.
+    </div>
+    {% endif %}
+    
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    
+    <nav class="sidebar" id="sidebar">
+        <div class="p-3 border-bottom border-white border-opacity-25">
+            <h4 class="mb-0 text-white"><i class="bi bi-droplet-fill me-2"></i>{{ app_name }}</h4>
+            <small class="text-white-50">v{{ app_version }}</small>
+        </div>
+        
+        <ul class="nav flex-column p-2">
+            <li class="nav-item">
+                <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/buildings') %}active{% endif %}" href="{{ url_for('buildings.list_buildings') }}">
+                    <i class="bi bi-building"></i> Buildings
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/catchment-areas') %}active{% endif %}" href="{{ url_for('catchment_areas.list_catchments') }}">
+                    <i class="bi bi-grid-3x3-gap"></i> Catchment Areas
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/tanks') %}active{% endif %}" href="{{ url_for('tanks.list_tanks') }}">
+                    <i class="bi bi-tank"></i> Tanks
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/installations') %}active{% endif %}" href="{{ url_for('installations.list_installations') }}">
+                    <i class="bi bi-gear-wide-connected"></i> Installations
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/rainfall') %}active{% endif %}" href="{{ url_for('rainfall.list_rainfall') }}">
+                    <i class="bi bi-cloud-rain"></i> Rainfall Records
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/water-collection') %}active{% endif %}" href="{{ url_for('water_collection.list_collections') }}">
+                    <i class="bi bi-droplet-half"></i> Water Collection
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/maintenance') %}active{% endif %}" href="{{ url_for('maintenance.list_maintenance') }}">
+                    <i class="bi bi-tools"></i> Maintenance
+                </a>
+            </li>
+            <li class="nav-item mt-2">
+                <hr class="border-white border-opacity-25">
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/estimator') %}active{% endif %}" href="{{ url_for('estimator.index') }}">
+                    <i class="bi bi-calculator"></i> Estimator
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/compare') %}active{% endif %}" href="{{ url_for('compare.index') }}">
+                    <i class="bi bi-bar-chart-line"></i> Compare
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.path.startswith('/import-export') %}active{% endif %}" href="{{ url_for('import_export.index') }}">
+                    <i class="bi bi-file-earmark-arrow-up-down"></i> Import/Export
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('health.health_ui') }}">
+                    <i class="bi bi-heart-pulse"></i> Health Check
+                </a>
+            </li>
+        </ul>
+    </nav>
+    
+    <div class="main-content">
+        <nav class="top-navbar navbar navbar-expand-lg px-3 py-2">
+            <button class="btn btn-outline-secondary d-lg-none" type="button" id="sidebarToggle">
+                <i class="bi bi-list"></i>
+            </button>
+            
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <a href="{{ url_for('health.health_ui') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-heart-pulse"></i> Health
+                </a>
+            </div>
+        </nav>
+        
+        <main class="p-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="container-fluid mb-4">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </main>
+        
+        <footer class="py-3 px-4 border-top bg-light">
+            <div class="container-fluid">
+                <small class="text-muted">{{ app_name }} v{{ app_version }} &copy; 2024</small>
+            </div>
+        </footer>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const toggle = document.getElementById('sidebarToggle');
+            
+            if (toggle) {
+                toggle.addEventListener('click', function() {
+                    sidebar.classList.toggle('show');
+                    overlay.classList.toggle('show');
+                });
+            }
+            
+            if (overlay) {
+                overlay.addEventListener('click', function() {
+                    sidebar.classList.remove('show');
+                    overlay.classList.remove('show');
+                });
+            }
+            
+            document.querySelectorAll('form[data-confirm]').forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    if (!confirm(this.dataset.confirm)) {
+                        e.preventDefault();
+                    }
+                });
+            });
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

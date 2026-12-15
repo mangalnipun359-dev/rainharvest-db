@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Import/Export - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-file-earmark-arrow-up-down text-water-teal"></i> Import / Export Data</h1>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-download me-2"></i>Export Data</h5></div>
+                <div class="card-body">
+                    <p class="text-muted">Download CSV files for any table.</p>
+                    <div class="d-grid gap-2">
+                        {% for table in tables %}
+                        <a href="{{ url_for('import_export.export', table_name=table) }}" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-file-earmark-spreadsheet me-2"></i>
+                            <strong>{{ table|title }}</strong>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-upload me-2"></i>Import Data</h5></div>
+                <div class="card-body">
+                    <p class="text-muted">Upload CSV files to import data. Required columns vary by table.</p>
+                    <div class="d-grid gap-2">
+                        {% for table in tables %}
+                        <a href="{{ url_for('import_export.import_csv', table_name=table) }}" class="btn btn-outline-success text-start">
+                            <i class="bi bi-file-earmark-arrow-up me-2"></i>
+                            <strong>{{ table|title }}</strong>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card metric-card mt-4">
+        <div class="card-header"><h5 class="mb-0">Import Guidelines</h5></div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Buildings</h6>
+                    <ul class="small">
+                        <li>Required: name, address, city, building_type</li>
+                        <li>building_type: residential, commercial, industrial, institutional</li>
+                    </ul>
+                    <h6>Catchment Areas</h6>
+                    <ul class="small">
+                        <li>Required: building_id, surface_type, area_sqm, runoff_coefficient</li>
+                        <li>surface_type: roof, terrace, paved</li>
+                        <li>area_sqm > 0, runoff_coefficient 0-1</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Tanks</h6>
+                    <ul class="small">
+                        <li>Required: building_id, tank_type, capacity_litres, material</li>
+                        <li>tank_type: underground, overhead, surface, modular</li>
+                        <li>material: concrete, plastic, steel, fiberglass, masonry</li>
+                        <li>capacity_litres > 0</li>
+                    </ul>
+                    <h6>Rainfall</h6>
+                    <ul class="small">
+                        <li>Required: city, record_date, rainfall_mm</li>
+                        <li>rainfall_mm >= 0</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="text-muted small mb-0">Rejected rows are saved to a separate CSV file in the exports folder for review.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

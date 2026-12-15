@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{% if building %}Edit Building{% else %}Add Building{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-building text-water-teal"></i> {% if building %}Edit Building{% else %}Add Building{% endif %}</h1>
+        <a href="{{ url_for('buildings.list_buildings') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body">
+            <form method="POST" class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" required value="{{ building.name if building else '' }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">City <span class="text-danger">*</span></label>
+                    <input type="text" name="city" class="form-control" required value="{{ building.city if building else '' }}">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Address <span class="text-danger">*</span></label>
+                    <textarea name="address" class="form-control" rows="2" required>{{ building.address if building else '' }}</textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Building Type <span class="text-danger">*</span></label>
+                    <select name="building_type" class="form-select" required>
+                        {% for t in types %}
+                        <option value="{{ t }}" {% if building and building.building_type == t %}selected{% endif %}>{{ t|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Owner Name</label>
+                    <input type="text" name="owner_name" class="form-control" value="{{ building.owner_name if building else '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Contact</label>
+                    <input type="text" name="contact" class="form-control" value="{{ building.contact if building else '' }}">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-water"><i class="bi bi-save me-1"></i> {% if building %}Update{% else %}Create{% endif %} Building</button>
+                    <a href="{{ url_for('buildings.list_buildings') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

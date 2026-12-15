@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Water Collection - {{ installation.building_name if installation else 'Unknown' }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-droplet-half text-water-teal"></i> {{ installation.building_name if installation else 'Unknown' }} ({{ installation.city if installation else '' }})</h1>
+        <a href="{{ url_for('water_collection.list_collections') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Estimated</h6>
+                    <h3 class="mb-0">{{ "{:,.1f}".format(summary.total_estimated or 0) }} L</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Actual</h6>
+                    <h3 class="mb-0 text-success">{{ "{:,.1f}".format(summary.total_actual or 0) }} L</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Total Overflow</h6>
+                    <h3 class="mb-0 text-warning">{{ "{:,.1f}".format(summary.total_overflow or 0) }} L</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card metric-card">
+                <div class="card-body">
+                    <h6 class="text-muted mb-1">Records</h6>
+                    <h3 class="mb-0">{{ summary.record_count or 0 }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Collection Records</h5>
+            <div class="btn-group btn-group-sm">
+                <a href="?sort=record_date&order=asc" class="btn btn-outline-secondary {% if sort_order == 'asc' %}active{% endif %}">Oldest</a>
+                <a href="?sort=record_date&order=desc" class="btn btn-outline-secondary {% if sort_order == 'desc' %}active{% endif %}">Newest</a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if collections %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Rainfall (mm)</th>
+                            <th>Estimated (L)</th>
+                            <th>Actual (L)</th>
+                            <th>Overflow (L)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in collections %}
+                        <tr>
+                            <td>{{ c.record_date }}</td>
+                            <td>{{ "{:,.1f}".format(c.rainfall_mm) }}</td>
+                            <td>{{ "{:,.1f}".format(c.estimated_litres) }}</td>
+                            <td><strong>{{ "{:,.1f}".format(c.actual_litres) }}</strong></td>
+                            <td class="text-warning">{{ "{:,.1f}".format(c.overflow_litres) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-muted">Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }}</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('water_collection.view_by_installation', installation_id=installation.installation_id, page=pagination.page-1, sort=sort_by, order=sort_order) }}">Previous</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        {% for p in range(max(1, pagination.page-2), min(pagination.total_pages, pagination.page+2)+1) %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link" href="{{ url_for('water_collection.view_by_installation', installation_id=installation.installation_id, page=p, sort=sort_by, order=sort_order) }}">{{ p }}</a></li>
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('water_collection.view_by_installation', installation_id=installation.installation_id, page=pagination.page+1, sort=sort_by, order=sort_order) }}">Next</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% else %}
+            <div class="text-center py-5"><i class="bi bi-droplet-half fs-1 text-muted"></i><h5 class="mt-3 text-muted">No collection records for this installation</h5></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

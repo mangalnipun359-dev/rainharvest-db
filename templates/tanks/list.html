@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Tanks - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-tank text-water-teal"></i> Tanks</h1>
+        <a href="{{ url_for('tanks.create') }}" class="btn btn-water"><i class="bi bi-plus-lg me-1"></i> Add Tank</a>
+    </div>
+    
+    <div class="card metric-card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <input type="text" name="search" class="form-control" placeholder="Search material..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="building_id" class="form-select">
+                        <option value="">All Buildings</option>
+                        {% for b in buildings %}
+                        <option value="{{ b.building_id }}" {% if filters.building_id == b.building_id|string %}selected{% endif %}>{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="tank_type" class="form-select">
+                        <option value="">All Types</option>
+                        {% for t in tank_types %}
+                        <option value="{{ t }}" {% if filters.tank_type == t %}selected{% endif %}>{{ t|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="sort" class="form-select">
+                        <option value="capacity_litres" {% if sort_by == 'capacity_litres' %}selected{% endif %}>Capacity</option>
+                        <option value="tank_type" {% if sort_by == 'tank_type' %}selected{% endif %}>Type</option>
+                        <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Created</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-water w-100"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body p-0">
+            {% if tanks %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Building</th>
+                            <th>Type</th>
+                            <th>Capacity (L)</th>
+                            <th>Material</th>
+                            <th>Installed</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tanks %}
+                        <tr>
+                            <td>{{ t.building_name if t.building_name else 'Unknown' }}</td>
+                            <td><span class="badge bg-info">{{ t.tank_type|title }}</span></td>
+                            <td>{{ "{:,}".format(t.capacity_litres) }}</td>
+                            <td>{{ t.material|title }}</td>
+                            <td>{{ t.installed_date or '-' }}</td>
+                            <td><span class="badge badge-status bg-{{ 'success' if t.status == 'active' else 'warning' if t.status == 'maintenance' else 'secondary' }}">{{ t.status|title }}</span></td>
+                            <td>{{ t.created_at.strftime('%Y-%m-%d') if t.created_at else '-' }}</td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('tanks.view', id=t.tank_id) }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a>
+                                    <a href="{{ url_for('tanks.edit', id=t.tank_id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                                    <form action="{{ url_for('tanks.delete', id=t.tank_id) }}" method="POST" class="d-inline" data-confirm="Delete this tank?">
+                                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-muted">Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }}</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('tanks.list_tanks', page=pagination.page-1, search=search, sort=sort_by, order=sort_order, **filters) }}">Previous</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        {% for p in range(max(1, pagination.page-2), min(pagination.total_pages, pagination.page+2)+1) %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link" href="{{ url_for('tanks.list_tanks', page=p, search=search, sort=sort_by, order=sort_order, **filters) }}">{{ p }}</a></li>
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('tanks.list_tanks', page=pagination.page+1, search=search, sort=sort_by, order=sort_order, **filters) }}">Next</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% else %}
+            <div class="text-center py-5"><i class="bi bi-tank fs-1 text-muted"></i><h5 class="mt-3 text-muted">No tanks found</h5><a href="{{ url_for('tanks.create') }}" class="btn btn-water mt-2">Add First Tank</a></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

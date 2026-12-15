@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Health Check - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-heart-pulse text-water-teal"></i> System Health</h1>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Database Connection</h5>
+                    <span class="badge {% if health.connected %}bg-success{% else %}bg-danger{% endif %} fs-6">
+                        {% if health.connected %}Connected{% else %}Disconnected{% endif %}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if health.connected %}
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Version</dt>
+                        <dd class="col-sm-8">{{ health.version }}</dd>
+                        <dt class="col-sm-4">Tables</dt>
+                        <dd class="col-sm-8">{{ health.tables|length }}</dd>
+                    </dl>
+                    {% else %}
+                    <div class="alert alert-danger mb-0">
+                        <strong>Error:</strong> {{ health.error }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        {% if health.connected %}
+        <div class="col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0">Table Counts</h5></div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr><th>Table</th><th class="text-end">Records</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for table, count in health.tables.items() %}
+                                <tr>
+                                    <td>{{ table|replace('_', ' ')|title }}</td>
+                                    <td class="text-end">{{ "{:,}".format(count) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if health.connected %}
+    <div class="card metric-card mt-4">
+        <div class="card-header"><h5 class="mb-0">API Health Endpoint</h5></div>
+        <div class="card-body">
+            <p class="text-muted">JSON health endpoint available at: <code>/health</code></p>
+            <pre class="bg-light p-3 rounded"><code>{{ health|tojson(indent=2) }}</code></pre>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

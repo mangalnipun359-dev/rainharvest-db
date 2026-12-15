@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}{% if catchment %}Edit Catchment{% else %}Add Catchment{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-grid-3x3-gap text-water-teal"></i> {% if catchment %}Edit Catchment{% else %}Add Catchment{% endif %}</h1>
+        <a href="{{ url_for('catchment_areas.list_catchments') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body">
+            <form method="POST" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Building <span class="text-danger">*</span></label>
+                    <select name="building_id" class="form-select" required>
+                        <option value="">Select Building</option>
+                        {% for b in buildings %}
+                        <option value="{{ b.building_id }}" {% if catchment and catchment.building_id == b.building_id %}selected{% endif %}>{{ b.name }} ({{ b.city }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Surface Type <span class="text-danger">*</span></label>
+                    <select name="surface_type" class="form-select" required>
+                        {% for t in surface_types %}
+                        <option value="{{ t }}" {% if catchment and catchment.surface_type == t %}selected{% endif %}>{{ t|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Area (m²) <span class="text-danger">*</span></label>
+                    <input type="number" name="area_sqm" step="0.1" min="0.1" class="form-control" required value="{{ catchment.area_sqm if catchment else '' }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Runoff Coeff. <span class="text-danger">*</span></label>
+                    <input type="number" name="runoff_coefficient" step="0.01" min="0" max="1" class="form-control" required value="{{ catchment.runoff_coefficient if catchment else '' }}">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Notes</label>
+                    <textarea name="notes" class="form-control" rows="3">{{ catchment.notes if catchment else '' }}</textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-water"><i class="bi bi-save me-1"></i> {% if catchment %}Update{% else %}Create{% endif %}</button>
+                    <a href="{{ url_for('catchment_areas.list_catchments') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

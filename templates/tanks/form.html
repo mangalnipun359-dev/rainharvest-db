@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{% if tank %}Edit Tank{% else %}Add Tank{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-tank text-water-teal"></i> {% if tank %}Edit Tank{% else %}Add Tank{% endif %}</h1>
+        <a href="{{ url_for('tanks.list_tanks') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body">
+            <form method="POST" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Building <span class="text-danger">*</span></label>
+                    <select name="building_id" class="form-select" required>
+                        <option value="">Select Building</option>
+                        {% for b in buildings %}
+                        <option value="{{ b.building_id }}" {% if tank and tank.building_id == b.building_id %}selected{% endif %}>{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Tank Type <span class="text-danger">*</span></label>
+                    <select name="tank_type" class="form-select" required>
+                        {% for t in tank_types %}
+                        <option value="{{ t }}" {% if tank and tank.tank_type == t %}selected{% endif %}>{{ t|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Capacity (L) <span class="text-danger">*</span></label>
+                    <input type="number" name="capacity_litres" min="1" class="form-control" required value="{{ tank.capacity_litres if tank else '' }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Material <span class="text-danger">*</span></label>
+                    <select name="material" class="form-select" required>
+                        {% for m in materials %}
+                        <option value="{{ m }}" {% if tank and tank.material == m %}selected{% endif %}>{{ m|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Installed Date</label>
+                    <input type="date" name="installed_date" class="form-control" value="{{ tank.installed_date if tank else '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Status <span class="text-danger">*</span></label>
+                    <select name="status" class="form-select" required>
+                        {% for s in statuses %}
+                        <option value="{{ s }}" {% if tank and tank.status == s %}selected{% endif %}>{{ s|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-water"><i class="bi bi-save me-1"></i> {% if tank %}Update{% else %}Create{% endif %}</button>
+                    <a href="{{ url_for('tanks.list_tanks') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

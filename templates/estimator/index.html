@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Water Collection Estimator - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-calculator text-water-teal"></i> Water Collection Estimator</h1>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-header"><h5 class="mb-0">Estimate Water Collection</h5></div>
+        <div class="card-body">
+            <form method="POST" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Installation <span class="text-danger">*</span></label>
+                    <select name="installation_id" class="form-select" required>
+                        <option value="">Select Installation</option>
+                        {% for i in installations %}
+                        <option value="{{ i.installation_id }}">{{ i.building_name }} ({{ i.city }}) - {{ i.area_sqm }} m², {{ i.runoff_coefficient }} coeff, {{ "{:,}".format(i.capacity_litres) }} L tank</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Start Date <span class="text-danger">*</span></label>
+                    <input type="date" name="start_date" class="form-control" required value="{{ start_date if start_date else '' }}">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Date <span class="text-danger">*</span></label>
+                    <input type="date" name="end_date" class="form-control" required value="{{ end_date if end_date else '' }}">
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-water"><i class="bi bi-calculator me-1"></i> Calculate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card metric-card mt-4">
+        <div class="card-body">
+            <h6 class="text-muted">Formula: <code>estimated_litres = rainfall_mm × catchment_area_sqm × runoff_coefficient × 0.85</code></h6>
+            <p class="mb-0">Collected water never exceeds tank capacity; overflow is calculated and shown separately.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

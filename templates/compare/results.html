@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Comparison Results - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-bar-chart-line text-water-teal"></i> Comparison Results</h1>
+        <a href="{{ url_for('compare.index') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> New Comparison</a>
+    </div>
+    
+    <div class="card metric-card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4"><strong>Period:</strong> {{ start_date }} to {{ end_date }}</div>
+                <div class="col-md-4"><strong>Installations:</strong> {{ comparison_data|length }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card metric-card mb-4">
+        <div class="card-header"><h5 class="mb-0">Summary Metrics</h5></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Installation</th>
+                            <th>Total Rainfall (mm)</th>
+                            <th>Estimated (L)</th>
+                            <th>Actual (L)</th>
+                            <th>Overflow (L)</th>
+                            <th>Cost/Litre</th>
+                            <th>Tank Utilization</th>
+                            <th>Efficiency</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in comparison_data %}
+                        <tr>
+                            <td><strong>{{ d.installation.building_name }}</strong><br><small class="text-muted">{{ d.installation.city }}</small></td>
+                            <td>{{ "{:,.1f}".format(d.total_rainfall) }}</td>
+                            <td>{{ "{:,.1f}".format(d.total_estimated) }}</td>
+                            <td><strong>{{ "{:,.1f}".format(d.total_actual) }}</strong></td>
+                            <td class="text-warning">{{ "{:,.1f}".format(d.total_overflow) }}</td>
+                            <td>{{ "{:,.2f}".format(d.cost_per_litre) }}</td>
+                            <td>{{ "{:,.1f}".format(d.tank_utilization) }}%</td>
+                            <td>{{ "{:,.1f}".format(d.efficiency) }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        {% for d in comparison_data %}
+        <div class="col-xl-6">
+            <div class="card metric-card h-100">
+                <div class="card-header"><h5 class="mb-0">{{ d.installation.building_name }} - Monthly Collection</h5></div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="chart_{{ d.installation.installation_id }}"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    {% block scripts %}
+    {{ super() }}
+    <script>
+        {% for d in comparison_data %}
+        new Chart(document.getElementById('chart_{{ d.installation.installation_id }}'), {
+            type: 'bar',
+            data: {
+                labels: {{ d.monthly_labels|tojson }},
+                datasets: [{
+                    label: 'Actual Collected (L)',
+                    data: {{ d.monthly_values|tojson }},
+                    backgroundColor: 'rgba(20, 170, 191, 0.7)',
+                    borderColor: 'rgba(20, 170, 191, 1)',
+                    borderWidth: 1,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString() + ' L' } } }
+            }
+        });
+        {% endfor %}
+    </script>
+    {% endblock %}
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance History - {{ installation.building_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-tools text-water-teal"></i> Maintenance History - {{ installation.building_name }} ({{ installation.city }})</h1>
+        <div>
+            <a href="{{ url_for('maintenance.create', installation_id=installation.installation_id) }}" class="btn btn-water me-2"><i class="bi bi-plus-lg me-1"></i> Add Maintenance</a>
+            <a href="{{ url_for('maintenance.list_maintenance') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back</a>
+        </div>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Maintenance Records</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if maintenance %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Task Type</th>
+                            <th>Cost</th>
+                            <th>Technician</th>
+                            <th>Next Due</th>
+                            <th>Status</th>
+                            <th>Attachment</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in maintenance %}
+                        <tr class="{{ 'table-danger' if m.due_status == 'overdue' else 'table-warning' if m.due_status == 'upcoming' else '' }}">
+                            <td>{{ m.maintenance_date }}</td>
+                            <td><span class="badge bg-info">{{ m.task_type|title }}</span></td>
+                            <td>{{ "{:,.2f}".format(m.cost or 0) }}</td>
+                            <td>{{ m.technician or '-' }}</td>
+                            <td>{{ m.next_due_date or '-' }}</td>
+                            <td>
+                                {% if m.due_status == 'overdue' %}
+                                <span class="badge bg-danger">Overdue</span>
+                                {% elif m.due_status == 'upcoming' %}
+                                <span class="badge bg-warning text-dark">Due Soon</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Done</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if m.attachment_path %}
+                                <a href="{{ url_for('static', filename='uploads/' + m.attachment_path) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark"></i></a>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('maintenance.view', id=m.maintenance_id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-muted">Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }}</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('maintenance.by_installation', installation_id=installation.installation_id, page=pagination.page-1) }}">Previous</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        {% for p in range(max(1, pagination.page-2), min(pagination.total_pages, pagination.page+2)+1) %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link" href="{{ url_for('maintenance.by_installation', installation_id=installation.installation_id, page=p) }}">{{ p }}</a></li>
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('maintenance.by_installation', installation_id=installation.installation_id, page=pagination.page+1) }}">Next</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% else %}
+            <div class="text-center py-5"><i class="bi bi-tools fs-1 text-muted"></i><h5 class="mt-3 text-muted">No maintenance history for this installation</h5><a href="{{ url_for('maintenance.create', installation_id=installation.installation_id) }}" class="btn btn-water mt-2">Add First Record</a></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

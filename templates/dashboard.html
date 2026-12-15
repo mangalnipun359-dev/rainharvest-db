@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-dark"><i class="bi bi-speedometer2 text-water-teal"></i> Dashboard</h1>
+    </div>
+    
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-primary bg-opacity-10 text-primary me-3">
+                            <i class="bi bi-building"></i>
+                        </div>
+                        <div>
+                            <h2 class="mb-0">{{ total_buildings }}</h2>
+                            <small class="text-muted">Buildings</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-success bg-opacity-10 text-success me-3">
+                            <i class="bi bi-grid-3x3-gap"></i>
+                        </div>
+                        <div>
+                            <h2 class="mb-0">{{ "{:,.1f}".format(total_catchment) }} m²</h2>
+                            <small class="text-muted">Total Catchment Area</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-warning bg-opacity-10 text-warning me-3">
+                            <i class="bi bi-tank"></i>
+                        </div>
+                        <div>
+                            <h2 class="mb-0">{{ "{:,}".format(total_tank_capacity) }} L</h2>
+                            <small class="text-muted">Total Tank Capacity</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-info bg-opacity-10 text-info me-3">
+                            <i class="bi bi-droplet-half"></i>
+                        </div>
+                        <div>
+                            <h2 class="mb-0">{{ "{:,.0f}".format(total_collected) }} L</h2>
+                            <small class="text-muted">Water Collected</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card metric-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Monthly Water Collection</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-4">
+            <div class="card metric-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-trophy me-2"></i>Top 5 Installations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="topInstallationsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-xl-6">
+            <div class="card metric-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Overdue Maintenance</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if overdue_maintenance %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Building</th>
+                                        <th>Task</th>
+                                        <th>Due Date</th>
+                                        <th>Days Overdue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for m in overdue_maintenance %}
+                                    <tr>
+                                        <td>{{ m.building_name }}</td>
+                                        <td><span class="badge bg-warning text-dark">{{ m.task_type }}</span></td>
+                                        <td>{{ m.next_due_date }}</td>
+                                        <td><span class="badge bg-danger">{{ m.days_overdue }}</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                            <p class="mt-2 mb-0">No overdue maintenance</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-6">
+            <div class="card metric-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-calendar-event text-info me-2"></i>Upcoming Maintenance (7 days)</h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if due_maintenance %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Building</th>
+                                        <th>Task</th>
+                                        <th>Due Date</th>
+                                        <th>Days Left</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for m in due_maintenance %}
+                                    {% if m.due_status == 'upcoming' %}
+                                    <tr>
+                                        <td>{{ m.building_name }}</td>
+                                        <td><span class="badge bg-info">{{ m.task_type }}</span></td>
+                                        <td>{{ m.next_due_date }}</td>
+                                        <td><span class="badge bg-info">{{ m.days_until_due }}</span></td>
+                                    </tr>
+                                    {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-calendar-check fs-1 text-success"></i>
+                            <p class="mt-2 mb-0">No upcoming maintenance</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const monthlyLabels = {{ monthly_labels|tojson }};
+    const monthlyValues = {{ monthly_values|tojson }};
+    const topLabels = {{ top_labels|tojson }};
+    const topValues = {{ top_values|tojson }};
+    
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: monthlyLabels,
+            datasets: [{
+                label: 'Water Collected (L)',
+                data: monthlyValues,
+                backgroundColor: 'rgba(20, 170, 191, 0.7)',
+                borderColor: 'rgba(20, 170, 191, 1)',
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.raw.toLocaleString() + ' L';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString() + ' L';
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    new Chart(document.getElementById('topInstallationsChart'), {
+        type: 'doughnut',
+        data: {
+            labels: topLabels,
+            datasets: [{
+                data: topValues,
+                backgroundColor: [
+                    'rgba(13, 110, 253, 0.7)',
+                    'rgba(20, 170, 191, 0.7)',
+                    'rgba(25, 135, 84, 0.7)',
+                    'rgba(255, 193, 7, 0.7)',
+                    'rgba(220, 53, 69, 0.7)'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 15, usePointStyle: true }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ' + context.raw.toLocaleString() + ' L';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

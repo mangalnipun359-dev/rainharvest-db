@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-tools text-water-teal"></i> Maintenance Records</h1>
+        <a href="{{ url_for('maintenance.create') }}" class="btn btn-water"><i class="bi bi-plus-lg me-1"></i> Add Maintenance</a>
+    </div>
+    
+    {% if overdue_maintenance %}
+    <div class="alert alert-danger mb-4">
+        <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ overdue_maintenance|length }} Overdue Maintenance Task(s)</h5>
+        <div class="row mt-2">
+            {% for m in overdue_maintenance %}
+            <div class="col-md-6 mb-2">
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-danger me-2">{{ m.days_overdue }} days overdue</span>
+                    <strong>{{ m.building_name }}</strong>
+                    <span class="text-muted ms-2">- {{ m.task_type|title }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if due_maintenance %}
+    <div class="alert alert-warning mb-4">
+        <h5><i class="bi bi-clock-fill me-2"></i>Upcoming Maintenance (Next 7 Days)</h5>
+        <div class="row mt-2">
+            {% for m in due_maintenance %}
+            {% if m.due_status == 'upcoming' %}
+            <div class="col-md-6 mb-2">
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-warning text-dark me-2">In {{ m.days_until_due }} days</span>
+                    <strong>{{ m.building_name }}</strong>
+                    <span class="text-muted ms-2">- {{ m.task_type|title }}</span>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="card metric-card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="Search building, technician, notes..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="installation_id" class="form-select">
+                        <option value="">All Installations</option>
+                        {% for i in installations %}
+                        <option value="{{ i.installation_id }}" {% if filters.installation_id == i.installation_id|string %}selected{% endif %}>{{ i.building_name }} ({{ i.city }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="task_type" class="form-select">
+                        <option value="">All Types</option>
+                        {% for t in task_types %}
+                        <option value="{{ t }}" {% if filters.task_type == t %}selected{% endif %}>{{ t|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="sort" class="form-select">
+                        <option value="maintenance_date" {% if sort_by == 'maintenance_date' %}selected{% endif %}>Date</option>
+                        <option value="next_due_date" {% if sort_by == 'next_due_date' %}selected{% endif %}>Next Due</option>
+                        <option value="task_type" {% if sort_by == 'task_type' %}selected{% endif %}>Type</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-water w-100"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body p-0">
+            {% if maintenance %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Building</th>
+                            <th>Date</th>
+                            <th>Task Type</th>
+                            <th>Cost</th>
+                            <th>Technician</th>
+                            <th>Next Due</th>
+                            <th>Status</th>
+                            <th>Attachment</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in maintenance %}
+                        <tr class="{{ 'table-danger' if m.due_status == 'overdue' else 'table-warning' if m.due_status == 'upcoming' else '' }}">
+                            <td>{{ m.building_name }}</td>
+                            <td>{{ m.maintenance_date }}</td>
+                            <td><span class="badge bg-info">{{ m.task_type|title }}</span></td>
+                            <td>{{ "{:,.2f}".format(m.cost or 0) }}</td>
+                            <td>{{ m.technician or '-' }}</td>
+                            <td>{{ m.next_due_date or '-' }}</td>
+                            <td>
+                                {% if m.due_status == 'overdue' %}
+                                <span class="badge bg-danger">Overdue</span>
+                                {% elif m.due_status == 'upcoming' %}
+                                <span class="badge bg-warning text-dark">Due Soon</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Scheduled</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if m.attachment_path %}
+                                <a href="{{ url_for('static', filename='uploads/' + m.attachment_path) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark"></i></a>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('maintenance.view', id=m.maintenance_id) }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i></a>
+                                    <a href="{{ url_for('maintenance.edit', id=m.maintenance_id) }}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                                    <form action="{{ url_for('maintenance.delete', id=m.maintenance_id) }}" method="POST" class="d-inline" data-confirm="Delete this maintenance record?">
+                                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-muted">Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }}</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('maintenance.list_maintenance', page=pagination.page-1, search=search, sort=sort_by, order=sort_order, **filters) }}">Previous</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        {% for p in range(max(1, pagination.page-2), min(pagination.total_pages, pagination.page+2)+1) %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}"><a class="page-link" href="{{ url_for('maintenance.list_maintenance', page=p, search=search, sort=sort_by, order=sort_order, **filters) }}">{{ p }}</a></li>
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('maintenance.list_maintenance', page=pagination.page+1, search=search, sort=sort_by, order=sort_order, **filters) }}">Next</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% else %}
+            <div class="text-center py-5"><i class="bi bi-tools fs-1 text-muted"></i><h5 class="mt-3 text-muted">No maintenance records found</h5><a href="{{ url_for('maintenance.create') }}" class="btn btn-water mt-2">Add First Record</a></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

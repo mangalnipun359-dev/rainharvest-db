@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Buildings - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-building text-water-teal"></i> Buildings</h1>
+        <a href="{{ url_for('buildings.create') }}" class="btn btn-water">
+            <i class="bi bi-plus-lg me-1"></i> Add Building
+        </a>
+    </div>
+    
+    <div class="card metric-card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="Search name, address, city..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="city" class="form-select">
+                        <option value="">All Cities</option>
+                        {% for c in cities %}
+                        <option value="{{ c.city }}" {% if filters.city == c.city %}selected{% endif %}>{{ c.city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="building_type" class="form-select">
+                        <option value="">All Types</option>
+                        {% for t in types %}
+                        <option value="{{ t.building_type }}" {% if filters.building_type == t.building_type %}selected{% endif %}>{{ t.building_type|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="sort" class="form-select">
+                        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name</option>
+                        <option value="city" {% if sort_by == 'city' %}selected{% endif %}>City</option>
+                        <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Created</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <select name="order" class="form-select">
+                        <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>ASC</option>
+                        <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>DESC</option>
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-water w-100"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card metric-card">
+        <div class="card-body p-0">
+            {% if buildings %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Address</th>
+                            <th>City</th>
+                            <th>Type</th>
+                            <th>Owner</th>
+                            <th>Contact</th>
+                            <th>Catchments</th>
+                            <th>Tanks</th>
+                            <th>Installations</th>
+                            <th>Created</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in buildings %}
+                        <tr>
+                            <td><strong>{{ b.name }}</strong></td>
+                            <td>{{ b.address }}</td>
+                            <td>{{ b.city }}</td>
+                            <td><span class="badge bg-secondary">{{ b.building_type|title }}</span></td>
+                            <td>{{ b.owner_name or '-' }}</td>
+                            <td>{{ b.contact or '-' }}</td>
+                            <td>{{ b.catchment_count or 0 }}</td>
+                            <td>{{ b.tank_count or 0 }}</td>
+                            <td>{{ b.installation_count or 0 }}</td>
+                            <td>{{ b.created_at.strftime('%Y-%m-%d') if b.created_at else '-' }}</td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('buildings.view', id=b.building_id) }}" class="btn btn-outline-primary" title="View"><i class="bi bi-eye"></i></a>
+                                    <a href="{{ url_for('buildings.edit', id=b.building_id) }}" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                    <form action="{{ url_for('buildings.delete', id=b.building_id) }}" method="POST" class="d-inline" data-confirm="Delete building '{{ b.name }}' and all related data?">
+                                        <button type="submit" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <small class="text-muted">Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total]|min }} of {{ pagination.total }} buildings</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if pagination.has_prev %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('buildings.list_buildings', page=pagination.page-1, search=search, sort=sort_by, order=sort_order, **filters) }}">Previous</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+                        {% for p in range(max(1, pagination.page-2), min(pagination.total_pages, pagination.page+2)+1) %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('buildings.list_buildings', page=p, search=search, sort=sort_by, order=sort_order, **filters) }}">{{ p }}</a>
+                        </li>
+                        {% endfor %}
+                        {% if pagination.has_next %}
+                        <li class="page-item"><a class="page-link" href="{{ url_for('buildings.list_buildings', page=pagination.page+1, search=search, sort=sort_by, order=sort_order, **filters) }}">Next</a></li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-building fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No buildings found</h5>
+                <a href="{{ url_for('buildings.create') }}" class="btn btn-water mt-2">Add First Building</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
