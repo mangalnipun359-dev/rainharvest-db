@@ -98,8 +98,9 @@ def run_sql_file(cursor, filepath):
             try:
                 cursor.execute(statement)
             except Error as e:
-                if 'TRIGGER' in statement.upper() and e.errno in (1419, 1064):
-                    logger.warning(f"Skipping trigger statement {i+1} from {filepath} (error {e.errno}: {e.msg})")
+                upper_stmt = statement.upper()
+                if ('TRIGGER' in upper_stmt or 'PROCEDURE' in upper_stmt) and e.errno in (1419, 1064, 8108):
+                    logger.warning(f"Skipping unsupported statement {i+1} from {filepath} (error {e.errno}: {e.msg})")
                     continue
                 logger.error(f"Failed to execute statement {i+1} from {filepath}: {e}")
                 logger.error(f"Statement: {statement[:200]}...")
