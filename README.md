@@ -2,6 +2,8 @@
 
 Rainwater Harvesting Project Database - A comprehensive web application for managing rainwater harvesting installations across multiple buildings.
 
+🌐 **Live Demo:** [https://rainharvest-db.vercel.app/](https://rainharvest-db.vercel.app/)
+
 ## 🚀 Quick Start
 
 ### Windows
