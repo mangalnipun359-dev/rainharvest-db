@@ -22,18 +22,21 @@ def create_app():
     return app
 
 def setup_logging(app):
-    log_folder = Config.LOG_FOLDER
-    os.makedirs(log_folder, exist_ok=True)
-    
-    log_file = os.path.join(log_folder, 'app.log')
-    
-    handler = RotatingFileHandler(
-        log_file, maxBytes=10*1024*1024, backupCount=5, encoding='utf-8'
-    )
-    handler.setFormatter(logging.Formatter(
-        '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
-    ))
-    handler.setLevel(logging.INFO)
+    if not os.environ.get('VERCEL'):
+        try:
+            log_folder = Config.LOG_FOLDER
+            os.makedirs(log_folder, exist_ok=True)
+            log_file = os.path.join(log_folder, 'app.log')
+            handler = RotatingFileHandler(
+                log_file, maxBytes=10*1024*1024, backupCount=5, encoding='utf-8'
+            )
+            handler.setFormatter(logging.Formatter(
+                '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
+            ))
+            handler.setLevel(logging.INFO)
+            app.logger.addHandler(handler)
+        except OSError:
+            pass
     
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(logging.Formatter(
@@ -41,7 +44,6 @@ def setup_logging(app):
     ))
     console_handler.setLevel(logging.INFO)
     
-    app.logger.addHandler(handler)
     app.logger.addHandler(console_handler)
     app.logger.setLevel(logging.INFO)
     
