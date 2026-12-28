@@ -98,6 +98,9 @@ def run_sql_file(cursor, filepath):
             try:
                 cursor.execute(statement)
             except Error as e:
+                if e.errno == 1419 and 'TRIGGER' in statement.upper():
+                    logger.warning(f"Skipping trigger statement {i+1} from {filepath} (MySQL error 1419: binary logging requires SUPER privilege or log_bin_trust_function_creators=1)")
+                    continue
                 logger.error(f"Failed to execute statement {i+1} from {filepath}: {e}")
                 logger.error(f"Statement: {statement[:200]}...")
                 raise
@@ -177,6 +180,7 @@ def initialize_database():
             seed_path = os.path.join(Config.SQL_FOLDER, 'seed_data.sql')
             if os.path.exists(seed_path):
                 run_sql_file(cursor, seed_path)
+                conn.commit()
                 logger.info("Seed data loaded successfully")
         
         cursor.close()
